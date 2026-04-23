@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6th–8th Grade Science Quiz</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; color: #222; min-height: 100vh; }
+
+    header { background: #2c5f8a; color: white; padding: 16px 24px; text-align: center; }
+    header h1 { font-size: 1.5rem; }
+    header p { font-size: 0.85rem; opacity: 0.8; margin-top: 4px; }
+
+    .screen { display: none; max-width: 720px; margin: 32px auto; padding: 0 16px 40px; }
+    .screen.active { display: block; }
+
+    /* ── Category screen ── */
+    .screen-title { font-size: 1.1rem; font-weight: bold; color: #2c5f8a; margin-bottom: 16px; }
+    .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cat-btn {
+      background: white; border: 2px solid #2c5f8a; color: #2c5f8a;
+      padding: 18px 12px; border-radius: 8px; font-size: 0.95rem;
+      cursor: pointer; text-align: center; transition: background 0.15s, color 0.15s;
+      line-height: 1.4;
+    }
+    .cat-btn small { display: block; font-size: 0.78rem; color: #666; margin-top: 4px; }
+    .cat-btn:hover { background: #2c5f8a; color: white; }
+    .cat-btn:hover small { color: #cce; }
+    .cat-btn.all { grid-column: 1 / -1; background: #2c5f8a; color: white; font-size: 1rem; font-weight: bold; }
+    .cat-btn.all:hover { background: #1a4060; }
+    .cat-btn.all small { color: #acd; }
+
+    /* ── Quiz screen ── */
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.85rem; color: #555; }
+    .cat-label { font-weight: bold; color: #2c5f8a; }
+
+    .progress-wrap { margin-bottom: 20px; }
+    .progress-bg { background: #ddd; border-radius: 4px; height: 8px; }
+    .progress-fill { background: #2c5f8a; height: 8px; border-radius: 4px; transition: width 0.35s ease; }
+    .progress-text { font-size: 0.8rem; color: #777; margin-top: 4px; text-align: right; }
+
+    .score-strip {
+      display: flex; gap: 16px; background: white; border-radius: 8px;
+      padding: 10px 16px; margin-bottom: 16px; font-size: 0.9rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .score-strip .lbl { color: #555; }
+    .score-strip .val-c { font-weight: bold; color: #2e7d32; }
+    .score-strip .val-w { font-weight: bold; color: #c62828; }
+    .score-strip .val-s { font-weight: bold; color: #2c5f8a; }
+
+    .card {
+      background: white; border-radius: 12px; padding: 28px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; min-height: 140px;
+    }
+    .q-label { font-size: 0.72rem; font-weight: bold; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+    .q-text { font-size: 1.15rem; line-height: 1.55; }
+
+    .answer-block {
+      margin-top: 22px; padding-top: 20px; border-top: 2px solid #e4edf8;
+      display: none;
+    }
+    .answer-block.visible { display: block; }
+    .a-label { font-size: 0.72rem; font-weight: bold; color: #2c5f8a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .a-text { font-size: 1.05rem; line-height: 1.55; color: #1a3a5c; }
+
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      padding: 12px 22px; border: none; border-radius: 6px;
+      font-size: 0.95rem; cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary  { background: #2c5f8a; color: white; }
+    .btn-correct  { background: #2e7d32; color: white; flex: 1; }
+    .btn-wrong    { background: #c62828; color: white; flex: 1; }
+    .btn-ghost    { background: white; border: 2px solid #2c5f8a; color: #2c5f8a; }
+    .btn:hover { opacity: 0.88; }
+
+    /* ── Results screen ── */
+    .results-card {
+      background: white; border-radius: 12px; padding: 36px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center;
+    }
+    .results-card h2 { font-size: 1.4rem; color: #2c5f8a; margin-bottom: 6px; }
+    .results-card .cat-name { color: #666; font-size: 0.9rem; margin-bottom: 20px; }
+    .big-pct { font-size: 4rem; font-weight: bold; color: #2c5f8a; line-height: 1; margin-bottom: 8px; }
+    .grade-label { font-size: 1.1rem; font-weight: bold; margin-bottom: 6px; }
+    .score-detail { color: #666; font-size: 0.95rem; margin-bottom: 28px; }
+    .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+    .results-stat { background: #f0f4f8; border-radius: 8px; padding: 14px; }
+    .results-stat .rs-val { font-size: 1.8rem; font-weight: bold; }
+    .results-stat .rs-lbl { font-size: 0.8rem; color: #666; margin-top: 2px; }
+    .rs-correct .rs-val { color: #2e7d32; }
+    .rs-wrong   .rs-val { color: #c62828; }
+    .results-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    @media (max-width: 480px) {
+      .category-grid { grid-template-columns: 1fr; }
+      .cat-btn.all { grid-column: 1; }
+      .results-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>6th–8th Grade Science Quiz</h1>
+  <p>500 Questions &amp; Answers</p>
+</header>
+
+<!-- ══ Category Selection ══ -->
+<div class="screen active" id="screen-categories">
+  <p class="screen-title" style="margin-top:24px">Choose a Category</p>
+  <div class="category-grid">
+    <button class="cat-btn all" onclick="startQuiz('all')">
+      All Categories
+      <small>500 questions</small>
+    </button>
+    <button class="cat-btn" onclick="startQuiz('biology')">
+      Life Science / Biology
+      <small>Q1–Q100 &nbsp;·&nbsp; 100 questions</small>
+    </button>
+    <button class="cat-btn" onclick="startQuiz('chemistry')">
+      Chemistry
+      <small>Q101–Q180 &nbsp;·&nbsp; 80 questions</small>
+    </button>
+    <button class="cat-btn" onclick="startQuiz('physics')">
+      Physics &amp; Forces
+      <small>Q181–Q280 &nbsp;·&nbsp; 100 questions</small>
+    </button>
+    <button class="cat-btn" onclick="startQuiz('earth')">
+      Earth Science
+      <small>Q281–Q370 &nbsp;·&nbsp; 90 questions</small>
+    </button>
+    <button class="cat-btn" onclick="startQuiz('space')">
+      Space Science
+      <small>Q371–Q414 &nbsp;·&nbsp; 66 questions</small>
+    </button>
+    <button class="cat-btn" onclick="startQuiz('method')">
+      Scientific Method
+      <small>Q415–Q464 &nbsp;·&nbsp; 50 questions</small>
+    </button>
+    <button class="cat-btn" onclick="startQuiz('enviro')">
+      Environmental Science
+      <small>Q465–Q500 &nbsp;·&nbsp; 36 questions</small>
+    </button>
+  </div>
+</div>
+
+<!-- ══ Quiz ══ -->
+<div class="screen" id="screen-quiz">
+  <div class="top-bar" style="margin-top:8px">
+    <span class="cat-label" id="quiz-cat-label"></span>
+    <button class="btn btn-ghost" style="padding:6px 14px;font-size:0.82rem" onclick="goHome()">← Categories</button>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bg"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="progress-text" id="progress-text"></div>
+  </div>
+
+  <div class="score-strip">
+    <span class="lbl">Correct:</span> <span class="val-c" id="sc-correct">0</span>
+    <span class="lbl" style="margin-left:8px">Wrong:</span> <span class="val-w" id="sc-wrong">0</span>
+    <span style="margin-left:auto" class="lbl">Score:</span> <span class="val-s" id="sc-pct">—</span>
+  </div>
+
+  <div class="card">
+    <div class="q-label">Question</div>
+    <div class="q-text" id="q-text"></div>
+    <div class="answer-block" id="answer-block">
+      <div class="a-label">Answer</div>
+      <div class="a-text" id="a-text"></div>
+    </div>
+  </div>
+
+  <div class="btn-row" id="row-show">
+    <button class="btn btn-primary" onclick="showAnswer()">Show Answer</button>
+  </div>
+  <div class="btn-row" id="row-score" style="display:none">
+    <button class="btn btn-correct" onclick="mark(true)">✓ &nbsp;I got it right</button>
+    <button class="btn btn-wrong"   onclick="mark(false)">✗ &nbsp;I got it wrong</button>
+  </div>
+</div>
+
+<!-- ══ Results ══ -->
+<div class="screen" id="screen-results">
+  <div class="results-card" style="margin-top:24px">
+    <h2>Quiz Complete!</h2>
+    <div class="cat-name" id="res-cat"></div>
+    <div class="big-pct" id="res-pct"></div>
+    <div class="grade-label" id="res-grade"></div>
+    <div class="score-detail" id="res-detail"></div>
+    <div class="results-grid">
+      <div class="results-stat rs-correct">
+        <div class="rs-val" id="res-correct"></div>
+        <div class="rs-lbl">Correct</div>
+      </div>
+      <div class="results-stat rs-wrong">
+        <div class="rs-val" id="res-wrong"></div>
+        <div class="rs-lbl">Wrong</div>
+      </div>
+    </div>
+    <div class="results-btns">
+      <button class="btn btn-primary" onclick="retryQuiz()">Retry Same Category</button>
+      <button class="btn btn-ghost"   onclick="goHome()">Choose Category</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Data ── */
+const Q = [
+  // ── Life Science / Biology (Q1–Q100) ──
+  {c:'biology',q:'What is photosynthesis?',a:'Photosynthesis is the process by which plants use sunlight, water, and CO₂ to produce glucose and oxygen.'},
+  {c:'biology',q:'What is the powerhouse of the cell?',a:'The mitochondria produces ATP (energy) through cellular respiration.'},
+  {c:'biology',q:'What is DNA?',a:'DNA (Deoxyribonucleic Acid) is the molecule that carries genetic information, shaped like a double helix.'},
+  {c:'biology',q:'What is natural selection?',a:'Natural selection is the process by which organisms better suited to their environment survive and reproduce more successfully.'},
+  {c:'biology',q:'What is osmosis?',a:'Osmosis is the movement of water across a semi-permeable membrane from low to high solute concentration.'},
+  {c:'biology',q:'What are the levels of biological organization?',a:'Cell → Tissue → Organ → Organ System → Organism → Population → Community → Ecosystem → Biosphere.'},
+  {c:'biology',q:'What is the function of ribosomes?',a:'Ribosomes synthesize proteins using instructions from mRNA.'},
+  {c:'biology',q:'What is an ecosystem?',a:'An ecosystem is a community of living organisms interacting with each other and their non-living environment.'},
+  {c:'biology',q:'What is the difference between a producer and a consumer?',a:'Producers make their own food via photosynthesis; consumers must eat other organisms for energy.'},
+  {c:'biology',q:'What is a food web?',a:'A food web is a diagram showing feeding relationships among many organisms in an ecosystem.'},
+  {c:'biology',q:'What is the cell cycle?',a:'The cell cycle includes interphase, mitosis, and cytokinesis — the steps a cell takes to grow and divide.'},
+  {c:'biology',q:'What is the role of chlorophyll?',a:'Chlorophyll is the green pigment in plants that absorbs sunlight for photosynthesis.'},
+  {c:'biology',q:'What is homeostasis?',a:'Homeostasis is the ability of an organism to maintain a stable internal environment.'},
+  {c:'biology',q:'What is biodiversity?',a:'Biodiversity refers to the variety of life forms including species, genetic, and ecosystem diversity.'},
+  {c:'biology',q:'What is the difference between sexual and asexual reproduction?',a:'Sexual reproduction uses two parents with genetic variation; asexual reproduction uses one parent producing identical offspring.'},
+  {c:'biology',q:'What are chromosomes?',a:'Chromosomes are structures in the cell nucleus made of DNA that carry genetic information.'},
+  {c:'biology',q:'What is an adaptation?',a:'An adaptation is a trait that helps an organism survive and reproduce in its environment.'},
+  {c:'biology',q:'What does the nervous system do?',a:'It controls body functions by sending electrical signals between brain, spinal cord, and body.'},
+  {c:'biology',q:'What is diffusion?',a:'Diffusion is the movement of particles from an area of high concentration to low concentration.'},
+  {c:'biology',q:'What is cellular respiration?',a:'Cellular respiration is the process cells use to convert glucose and oxygen into ATP, CO₂, and water.'},
+  {c:'biology',q:'What is mitosis?',a:'Mitosis is cell division that produces two genetically identical daughter cells for growth and repair.'},
+  {c:'biology',q:'What is meiosis?',a:'Meiosis is cell division that produces four genetically unique sex cells (gametes) for reproduction.'},
+  {c:'biology',q:'What is a gene?',a:'A gene is a segment of DNA that codes for a specific protein or trait.'},
+  {c:'biology',q:'What is an allele?',a:'An allele is one of two or more versions of a gene.'},
+  {c:'biology',q:'What is a dominant trait?',a:'A dominant trait is expressed when at least one dominant allele is present (represented by a capital letter).'},
+  {c:'biology',q:'What is a recessive trait?',a:'A recessive trait is only expressed when two recessive alleles are present (represented by lowercase letters).'},
+  {c:'biology',q:'What is a Punnett square?',a:'A Punnett square is a diagram used to predict the probability of offspring inheriting specific traits.'},
+  {c:'biology',q:'What is genotype vs phenotype?',a:'Genotype is the genetic makeup (e.g., Bb); phenotype is the observable physical expression (e.g., brown eyes).'},
+  {c:'biology',q:'What is a mutation?',a:"A mutation is a change in the DNA sequence that may alter a gene's function."},
+  {c:'biology',q:'What is evolution?',a:'Evolution is the change in inherited traits of a population over successive generations.'},
+  {c:'biology',q:'What is a fossil?',a:'A fossil is the preserved remains or traces of ancient organisms found in rock layers.'},
+  {c:'biology',q:'What is the cell membrane?',a:'The cell membrane is a flexible barrier that controls what enters and exits the cell.'},
+  {c:'biology',q:'What is the nucleus?',a:'The nucleus is the control center of the cell containing DNA.'},
+  {c:'biology',q:'What is the endoplasmic reticulum?',a:'The ER is a network of membranes; rough ER makes proteins, smooth ER makes lipids and detoxifies.'},
+  {c:'biology',q:'What is the Golgi apparatus?',a:'The Golgi apparatus packages and ships proteins and other materials out of the cell.'},
+  {c:'biology',q:'What is a vacuole?',a:'A vacuole stores water, food, or waste; plant cells have a large central vacuole.'},
+  {c:'biology',q:'What is a lysosome?',a:'Lysosomes contain digestive enzymes that break down waste materials and cellular debris.'},
+  {c:'biology',q:'What is active transport?',a:'Active transport moves substances against a concentration gradient using energy (ATP).'},
+  {c:'biology',q:'What is the difference between plant and animal cells?',a:'Plant cells have a cell wall, chloroplasts, and large vacuole; animal cells have centrioles instead.'},
+  {c:'biology',q:'What is a prokaryote?',a:'A prokaryote is an organism whose cells lack a membrane-bound nucleus, such as bacteria.'},
+  {c:'biology',q:'What is a eukaryote?',a:'A eukaryote is an organism whose cells have a true nucleus enclosed in a membrane.'},
+  {c:'biology',q:'What are the six kingdoms of life?',a:'Animalia, Plantae, Fungi, Protista, Eubacteria (Bacteria), and Archaebacteria.'},
+  {c:'biology',q:'What is a virus?',a:'A virus is a non-living particle that infects cells and uses them to reproduce; it is not a cell.'},
+  {c:'biology',q:'What is bacteria?',a:'Bacteria are single-celled prokaryotic organisms found in virtually every environment.'},
+  {c:'biology',q:'What is symbiosis?',a:'Symbiosis is a close, long-term relationship between two different species.'},
+  {c:'biology',q:'What is mutualism?',a:'Mutualism is a symbiotic relationship where both organisms benefit (e.g., bees and flowers).'},
+  {c:'biology',q:'What is parasitism?',a:'Parasitism is a relationship where one organism (parasite) benefits at the expense of another (host).'},
+  {c:'biology',q:'What is commensalism?',a:'Commensalism is a relationship where one organism benefits and the other is neither helped nor harmed.'},
+  {c:'biology',q:'What is a habitat?',a:'A habitat is the natural environment where an organism lives and finds what it needs to survive.'},
+  {c:'biology',q:'What is a niche?',a:'A niche is the role an organism plays in its ecosystem, including what it eats and how it interacts.'},
+  {c:'biology',q:'What is a predator-prey relationship?',a:'Predators hunt and eat prey; this relationship helps control population sizes in ecosystems.'},
+  {c:'biology',q:'What is the circulatory system?',a:'The circulatory system moves blood, oxygen, and nutrients throughout the body using the heart, arteries, and veins.'},
+  {c:'biology',q:'What is the digestive system?',a:'The digestive system breaks down food into nutrients the body can absorb and use for energy.'},
+  {c:'biology',q:'What is the respiratory system?',a:'The respiratory system brings oxygen into the body and removes carbon dioxide via lungs and airways.'},
+  {c:'biology',q:'What is the skeletal system?',a:'The skeletal system provides structure, protects organs, and works with muscles to allow movement.'},
+  {c:'biology',q:'What is the muscular system?',a:'The muscular system allows the body to move through the contraction and relaxation of muscles.'},
+  {c:'biology',q:'What is the immune system?',a:'The immune system defends the body against pathogens (bacteria, viruses, etc.).'},
+  {c:'biology',q:'What is the endocrine system?',a:'The endocrine system uses hormones to regulate body functions like growth, metabolism, and reproduction.'},
+  {c:'biology',q:'What is a hormone?',a:'A hormone is a chemical messenger produced by glands that travels through the blood to target organs.'},
+  {c:'biology',q:'What are enzymes?',a:'Enzymes are biological catalysts that speed up chemical reactions in the body without being consumed.'},
+  {c:'biology',q:'What is a biome?',a:'A biome is a large geographic region with a specific climate and characteristic plants and animals.'},
+  {c:'biology',q:'Name five major biomes.',a:'Tropical rainforest, desert, grassland (savanna), temperate forest, and tundra.'},
+  {c:'biology',q:'What is the carbon cycle?',a:'The carbon cycle describes how carbon moves between the atmosphere, plants, animals, and soil.'},
+  {c:'biology',q:'What is the nitrogen cycle?',a:'The nitrogen cycle describes how nitrogen moves from the atmosphere into organisms and back.'},
+  {c:'biology',q:'What is decomposition?',a:'Decomposition is the breakdown of dead organic matter by decomposers like bacteria and fungi, recycling nutrients.'},
+  {c:'biology',q:'What is a trophic level?',a:'A trophic level is a step in a food chain; producers are level 1, primary consumers level 2, etc.'},
+  {c:'biology',q:'What is biomass?',a:'Biomass is the total mass of living organisms in a given area or trophic level.'},
+  {c:'biology',q:'What is succession?',a:'Ecological succession is the gradual change in species composition of an ecosystem over time.'},
+  {c:'biology',q:'What is primary succession?',a:'Primary succession begins in an area with no soil, such as after a volcanic eruption.'},
+  {c:'biology',q:'What is secondary succession?',a:'Secondary succession occurs in an area where a community was destroyed but soil remains (e.g., after a fire).'},
+  {c:'biology',q:'What is a keystone species?',a:'A keystone species has a disproportionately large effect on its ecosystem relative to its abundance.'},
+  {c:'biology',q:'What is an invasive species?',a:'An invasive species is a non-native species that spreads and negatively impacts native ecosystems.'},
+  {c:'biology',q:'What is extinction?',a:'Extinction is the permanent disappearance of a species from Earth.'},
+  {c:'biology',q:'What is transpiration?',a:'Transpiration is the process by which plants release water vapor through their leaves.'},
+  {c:'biology',q:'What is seed dispersal?',a:'Seed dispersal is the spreading of seeds away from the parent plant by wind, water, animals, or gravity.'},
+  {c:'biology',q:'What is pollination?',a:'Pollination is the transfer of pollen from a male flower part to a female flower part, enabling fertilization.'},
+  {c:'biology',q:'What are vascular plants?',a:'Vascular plants have specialized tissues (xylem and phloem) to transport water and nutrients.'},
+  {c:'biology',q:'What is xylem?',a:'Xylem is the vascular tissue that transports water and minerals from roots to the rest of the plant.'},
+  {c:'biology',q:'What is phloem?',a:'Phloem is the vascular tissue that transports sugars (food) from leaves to other parts of the plant.'},
+  {c:'biology',q:'What is phototropism?',a:'Phototropism is the growth of a plant toward a light source.'},
+  {c:'biology',q:'What is gravitropism?',a:'Gravitropism is the growth of plant roots downward in response to gravity.'},
+  {c:'biology',q:'What is fermentation?',a:'Fermentation is anaerobic respiration that produces energy without oxygen, yielding products like alcohol or lactic acid.'},
+  {c:'biology',q:'What is taxonomy?',a:'Taxonomy is the science of classifying and naming organisms.'},
+  {c:'biology',q:'What is binomial nomenclature?',a:'Binomial nomenclature is the two-part Latin naming system for organisms: genus + species (e.g., Homo sapiens).'},
+  {c:'biology',q:'Who developed the classification system?',a:'Carl Linnaeus developed the modern system of biological classification in the 18th century.'},
+  {c:'biology',q:'What are the levels of classification?',a:'Domain, Kingdom, Phylum, Class, Order, Family, Genus, Species.'},
+  {c:'biology',q:'What is a cladogram?',a:'A cladogram is a branching diagram that shows evolutionary relationships among organisms.'},
+  {c:'biology',q:'What is a stimulus?',a:'A stimulus is any change in the environment that an organism detects and responds to.'},
+  {c:'biology',q:'What is a response?',a:'A response is the reaction of an organism to a stimulus.'},
+  {c:'biology',q:'What are invertebrates?',a:'Invertebrates are animals without a backbone (e.g., insects, worms, jellyfish).'},
+  {c:'biology',q:'What are vertebrates?',a:'Vertebrates are animals with a backbone (e.g., fish, amphibians, reptiles, birds, mammals).'},
+  {c:'biology',q:'What are the five classes of vertebrates?',a:'Fish, Amphibians, Reptiles, Birds, and Mammals.'},
+  {c:'biology',q:'What makes mammals unique?',a:'Mammals are warm-blooded, have hair or fur, give birth to live young (mostly), and nurse with milk.'},
+  {c:'biology',q:'What is metamorphosis?',a:'Metamorphosis is a biological process where an organism undergoes a drastic change in body form (e.g., caterpillar → butterfly).'},
+  {c:'biology',q:'What is the difference between complete and incomplete metamorphosis?',a:'Complete: egg → larva → pupa → adult (butterflies). Incomplete: egg → nymph → adult (grasshoppers).'},
+  {c:'biology',q:'What is instinct?',a:'An instinct is an innate (inborn) behavior that an organism performs without learning.'},
+  {c:'biology',q:'What is learned behavior?',a:'Learned behavior is acquired through experience or observation rather than being innate.'},
+  {c:'biology',q:'What is the function of the liver?',a:'The liver detoxifies blood, produces bile for digestion, stores glycogen, and makes proteins.'},
+  {c:'biology',q:'What is the function of the kidneys?',a:'The kidneys filter waste and excess water from the blood, producing urine.'},
+  {c:'biology',q:'What is an atom?',a:'An atom is the smallest unit of an element that retains its chemical properties; it has protons, neutrons, and electrons.'},
+
+  // ── Chemistry (Q101–Q180) ──
+  {c:'chemistry',q:'What is the periodic table?',a:'The periodic table organizes all known elements by atomic number, electron configuration, and chemical properties.'},
+  {c:'chemistry',q:'What is atomic number?',a:"Atomic number is the number of protons in an atom's nucleus, which defines the element."},
+  {c:'chemistry',q:'What is atomic mass?',a:'Atomic mass is the weighted average mass of all isotopes of an element, measured in atomic mass units (amu).'},
+  {c:'chemistry',q:'What is an element?',a:'An element is a pure substance made of only one type of atom that cannot be broken down by chemical means.'},
+  {c:'chemistry',q:'What is a compound?',a:'A compound is a substance made of two or more different elements chemically bonded together.'},
+  {c:'chemistry',q:'What is a mixture?',a:'A mixture is two or more substances physically combined that can be separated by physical means.'},
+  {c:'chemistry',q:'What is the difference between homogeneous and heterogeneous mixtures?',a:'Homogeneous mixtures are uniform throughout (solutions); heterogeneous mixtures have visibly different parts (salad).'},
+  {c:'chemistry',q:'What is a solution?',a:'A solution is a homogeneous mixture where a solute is dissolved in a solvent.'},
+  {c:'chemistry',q:'What is a solute?',a:'A solute is the substance dissolved in a solution (e.g., salt in saltwater).'},
+  {c:'chemistry',q:'What is a solvent?',a:'A solvent is the substance that dissolves the solute (e.g., water in saltwater).'},
+  {c:'chemistry',q:'What is solubility?',a:'Solubility is the maximum amount of a solute that can dissolve in a solvent at a given temperature.'},
+  {c:'chemistry',q:'What is a physical change?',a:'A physical change alters the form but not the chemical composition (e.g., cutting, melting, dissolving).'},
+  {c:'chemistry',q:'What is a chemical change?',a:'A chemical change produces new substances with different properties (e.g., burning, rusting, digestion).'},
+  {c:'chemistry',q:'What are signs of a chemical reaction?',a:'Color change, gas production, temperature change, precipitate formation, or light/energy emission.'},
+  {c:'chemistry',q:'What is the law of conservation of mass?',a:'Matter is neither created nor destroyed in a chemical reaction; mass of reactants equals mass of products.'},
+  {c:'chemistry',q:'What is a chemical formula?',a:'A chemical formula uses element symbols and numbers to show the composition of a substance (e.g., H₂O).'},
+  {c:'chemistry',q:'What is a chemical equation?',a:'A chemical equation shows reactants and products in a chemical reaction (e.g., 2H₂ + O₂ → 2H₂O).'},
+  {c:'chemistry',q:'What are reactants and products?',a:'Reactants are starting substances; products are substances formed in a chemical reaction.'},
+  {c:'chemistry',q:'What are valence electrons?',a:'Valence electrons are electrons in the outermost shell of an atom that participate in chemical bonding.'},
+  {c:'chemistry',q:'What is an ionic bond?',a:'An ionic bond forms when electrons are transferred from one atom to another, creating ions attracted to each other.'},
+  {c:'chemistry',q:'What is a covalent bond?',a:'A covalent bond forms when two atoms share electrons.'},
+  {c:'chemistry',q:'What is an ion?',a:'An ion is an atom or group of atoms with a positive or negative charge due to loss or gain of electrons.'},
+  {c:'chemistry',q:'What is a cation?',a:'A cation is a positively charged ion formed when an atom loses electrons.'},
+  {c:'chemistry',q:'What is an anion?',a:'An anion is a negatively charged ion formed when an atom gains electrons.'},
+  {c:'chemistry',q:'What is the pH scale?',a:'The pH scale runs from 0–14; below 7 is acidic, 7 is neutral, above 7 is basic.'},
+  {c:'chemistry',q:'What is an acid?',a:'An acid is a substance that donates hydrogen ions (H⁺) in solution; pH below 7.'},
+  {c:'chemistry',q:'What is a base?',a:'A base is a substance that accepts hydrogen ions or donates hydroxide ions (OH⁻); pH above 7.'},
+  {c:'chemistry',q:'What is neutralization?',a:'Neutralization is the reaction between an acid and a base that produces salt and water.'},
+  {c:'chemistry',q:'What is a catalyst?',a:'A catalyst speeds up a chemical reaction without being consumed in the process.'},
+  {c:'chemistry',q:'What are the states of matter?',a:'Solid, liquid, gas, and plasma are the four states of matter.'},
+  {c:'chemistry',q:'What happens to particles in a solid?',a:'Particles in a solid are tightly packed and vibrate in fixed positions.'},
+  {c:'chemistry',q:'What happens to particles in a liquid?',a:'Particles in a liquid are close together but can move past each other freely.'},
+  {c:'chemistry',q:'What happens to particles in a gas?',a:'Particles in a gas are spread apart and move rapidly in all directions.'},
+  {c:'chemistry',q:'What is melting?',a:'Melting is the change of state from solid to liquid when heat is added.'},
+  {c:'chemistry',q:'What is freezing?',a:'Freezing is the change from liquid to solid when heat is removed.'},
+  {c:'chemistry',q:'What is evaporation?',a:'Evaporation is the change from liquid to gas at the surface of a liquid.'},
+  {c:'chemistry',q:'What is condensation?',a:'Condensation is the change from gas to liquid when a gas cools.'},
+  {c:'chemistry',q:'What is sublimation?',a:'Sublimation is the change directly from solid to gas without passing through liquid (e.g., dry ice).'},
+  {c:'chemistry',q:'What is deposition?',a:'Deposition is the change directly from gas to solid (e.g., frost forming).'},
+  {c:'chemistry',q:'What is density?',a:'Density = Mass ÷ Volume; it measures how tightly packed matter is.'},
+  {c:'chemistry',q:'What is a period on the periodic table?',a:'A period is a horizontal row on the periodic table; elements in the same period have the same number of electron shells.'},
+  {c:'chemistry',q:'What is a group/family on the periodic table?',a:'A group is a vertical column; elements in the same group have the same number of valence electrons and similar properties.'},
+  {c:'chemistry',q:'What are metals?',a:'Metals are elements that are typically shiny, good conductors of heat and electricity, and malleable.'},
+  {c:'chemistry',q:'What are nonmetals?',a:'Nonmetals are elements that are poor conductors, often gases or brittle solids.'},
+  {c:'chemistry',q:'What are metalloids?',a:'Metalloids have properties of both metals and nonmetals (e.g., silicon, arsenic).'},
+  {c:'chemistry',q:'What is an isotope?',a:'Isotopes are atoms of the same element with the same number of protons but different numbers of neutrons.'},
+  {c:'chemistry',q:'What is a chemical property?',a:'A chemical property describes how a substance changes into a new substance (e.g., flammability, reactivity).'},
+  {c:'chemistry',q:'What is a physical property?',a:'A physical property can be observed or measured without changing the substance (e.g., color, mass, melting point).'},
+  {c:'chemistry',q:'What are noble gases?',a:'Noble gases (Group 18) are elements with full valence shells, making them very unreactive (e.g., helium, neon).'},
+  {c:'chemistry',q:'What is the formula for water?',a:'The chemical formula for water is H₂O — two hydrogen atoms bonded to one oxygen atom.'},
+  {c:'chemistry',q:'What is the formula for carbon dioxide?',a:'CO₂ — one carbon atom bonded to two oxygen atoms.'},
+  {c:'chemistry',q:'What is the formula for table salt?',a:'NaCl — sodium chloride, one sodium ion bonded to one chloride ion.'},
+  {c:'chemistry',q:'What is an exothermic reaction?',a:'An exothermic reaction releases energy (heat) to the surroundings (e.g., burning).'},
+  {c:'chemistry',q:'What is an endothermic reaction?',a:'An endothermic reaction absorbs energy from the surroundings (e.g., photosynthesis, ice packs).'},
+  {c:'chemistry',q:'What is a precipitate?',a:'A precipitate is an insoluble solid that forms from a chemical reaction in a solution.'},
+  {c:'chemistry',q:'What is mass number?',a:"Mass number is the total number of protons plus neutrons in an atom's nucleus."},
+  {c:'chemistry',q:'What is a neutron?',a:'A neutron is a subatomic particle with no charge found in the nucleus of an atom.'},
+  {c:'chemistry',q:'What is a proton?',a:'A proton is a positively charged subatomic particle found in the nucleus of an atom.'},
+  {c:'chemistry',q:'What is an electron?',a:'An electron is a negatively charged subatomic particle that orbits the nucleus.'},
+  {c:'chemistry',q:"What is Boyle's Law?",a:"Boyle's Law states that at constant temperature, the pressure of a gas is inversely proportional to its volume."},
+  {c:'chemistry',q:"What is Charles's Law?",a:"Charles's Law states that at constant pressure, the volume of a gas is directly proportional to its temperature."},
+  {c:'chemistry',q:'What is a suspension?',a:'A suspension is a heterogeneous mixture where particles are large enough to eventually settle out (e.g., muddy water).'},
+  {c:'chemistry',q:'What is a colloid?',a:"A colloid is a mixture with particles between a solution and suspension that don't settle (e.g., milk, fog)."},
+  {c:'chemistry',q:'What is distillation?',a:'Distillation is a technique that separates mixtures by heating to vaporize components at different boiling points.'},
+  {c:'chemistry',q:'What is chromatography?',a:'Chromatography separates mixtures based on how components travel at different rates through a medium.'},
+  {c:'chemistry',q:'What is filtration?',a:'Filtration is a technique that separates solids from liquids using a filter.'},
+  {c:'chemistry',q:'What is evaporation as a separation technique?',a:'Evaporation separates a dissolved solute from a solvent by heating the liquid until only the solute remains.'},
+  {c:'chemistry',q:'What is an organic compound?',a:'An organic compound contains carbon atoms bonded to hydrogen, often with other elements.'},
+  {c:'chemistry',q:'What is a hydrocarbon?',a:'A hydrocarbon is an organic compound made only of carbon and hydrogen atoms.'},
+  {c:'chemistry',q:'What is combustion?',a:'Combustion is a chemical reaction between a fuel and oxygen that releases energy, CO₂, and water.'},
+  {c:'chemistry',q:'What are alkali metals?',a:'Alkali metals (Group 1) are highly reactive metals that form bases with water (e.g., lithium, sodium, potassium).'},
+  {c:'chemistry',q:'What are halogens?',a:'Halogens (Group 17) are highly reactive nonmetals that form salts with metals (e.g., fluorine, chlorine).'},
+  {c:'chemistry',q:"What is Avogadro's number?",a:"Avogadro's number is approximately 6.02 × 10²³, the number of particles in one mole of a substance."},
+  {c:'chemistry',q:'What is concentration of a solution?',a:'Concentration is the amount of solute dissolved in a given volume of solution.'},
+  {c:'chemistry',q:'What is a reducing agent?',a:'A reducing agent donates electrons to another substance in a redox reaction.'},
+  {c:'chemistry',q:'What is an oxidizing agent?',a:'An oxidizing agent accepts electrons from another substance in a redox reaction.'},
+  {c:'chemistry',q:'What is radioactivity?',a:'Radioactivity is the spontaneous emission of particles or energy from an unstable atomic nucleus.'},
+  {c:'chemistry',q:'What is nuclear fission?',a:'Nuclear fission is the splitting of a heavy nucleus into smaller nuclei, releasing a large amount of energy.'},
+  {c:'chemistry',q:'What is nuclear fusion?',a:'Nuclear fusion is the combining of light nuclei to form a heavier nucleus, releasing enormous energy (powers the sun).'},
+
+  // ── Physics & Forces (Q181–Q280) ──
+  {c:'physics',q:"What is Newton's First Law?",a:'An object at rest stays at rest, and an object in motion stays in motion, unless acted upon by an unbalanced force (inertia).'},
+  {c:'physics',q:"What is Newton's Second Law?",a:'Force = Mass × Acceleration (F = ma); more force or less mass produces greater acceleration.'},
+  {c:'physics',q:"What is Newton's Third Law?",a:'For every action, there is an equal and opposite reaction.'},
+  {c:'physics',q:'What is gravity?',a:'Gravity is a force of attraction between objects with mass; strength depends on mass and distance.'},
+  {c:'physics',q:'What is speed?',a:'Speed = Distance ÷ Time; it measures how fast an object moves.'},
+  {c:'physics',q:'What is velocity?',a:'Velocity is speed in a specific direction; it is a vector quantity.'},
+  {c:'physics',q:'What is acceleration?',a:'Acceleration is the rate of change of velocity; it can be speeding up, slowing down, or changing direction.'},
+  {c:'physics',q:'What is inertia?',a:'Inertia is the tendency of an object to resist changes in its state of motion.'},
+  {c:'physics',q:'What is momentum?',a:'Momentum = Mass × Velocity; it describes how difficult it is to stop a moving object.'},
+  {c:'physics',q:'What is kinetic energy?',a:'Kinetic energy = ½ × mass × velocity²; it is energy of motion.'},
+  {c:'physics',q:'What is potential energy?',a:'Potential energy is stored energy based on position or condition. Gravitational PE = mgh.'},
+  {c:'physics',q:'What is the law of conservation of energy?',a:'Energy cannot be created or destroyed, only converted from one form to another.'},
+  {c:'physics',q:'What is friction?',a:'Friction is a force that opposes the relative motion of two surfaces in contact.'},
+  {c:'physics',q:'What is work?',a:'Work = Force × Distance; work is done when a force moves an object.'},
+  {c:'physics',q:'What is power?',a:'Power = Work ÷ Time; it measures the rate at which work is done, measured in watts (W).'},
+  {c:'physics',q:'What is a simple machine?',a:'A simple machine is a device that makes work easier by changing the direction or magnitude of a force.'},
+  {c:'physics',q:'Name six simple machines.',a:'Lever, wheel and axle, pulley, inclined plane, wedge, and screw.'},
+  {c:'physics',q:'What is mechanical advantage?',a:'Mechanical advantage is the ratio of output force to input force in a machine; it tells how much a machine multiplies force.'},
+  {c:'physics',q:'What is a wave?',a:'A wave is a disturbance that transfers energy from one place to another without transferring matter.'},
+  {c:'physics',q:'What is amplitude?',a:'Amplitude is the maximum displacement of a wave from its rest position; it relates to energy and volume.'},
+  {c:'physics',q:'What is wavelength?',a:'Wavelength is the distance between two consecutive crests or troughs of a wave.'},
+  {c:'physics',q:'What is frequency?',a:'Frequency is the number of waves that pass a point per second, measured in hertz (Hz).'},
+  {c:'physics',q:'What is the relationship between frequency and wavelength?',a:'Frequency and wavelength are inversely related: higher frequency = shorter wavelength.'},
+  {c:'physics',q:'What are transverse waves?',a:'In transverse waves, particles vibrate perpendicular to the direction of wave travel (e.g., light, water waves).'},
+  {c:'physics',q:'What are longitudinal waves?',a:'In longitudinal waves, particles vibrate parallel to the direction of wave travel (e.g., sound).'},
+  {c:'physics',q:'What is sound?',a:'Sound is a longitudinal mechanical wave produced by vibrating objects that needs a medium to travel.'},
+  {c:'physics',q:'Can sound travel in a vacuum?',a:'No, sound requires a medium (solid, liquid, or gas) to travel; it cannot travel through a vacuum.'},
+  {c:'physics',q:'What is the speed of sound in air?',a:'The speed of sound in air is approximately 343 m/s (about 1,235 km/h) at room temperature.'},
+  {c:'physics',q:'What is the Doppler effect?',a:'The Doppler effect is the change in frequency of a wave as the source moves relative to the observer.'},
+  {c:'physics',q:'What is pitch?',a:'Pitch is the perceived frequency of sound; higher frequency = higher pitch.'},
+  {c:'physics',q:'What is the electromagnetic spectrum?',a:'The EM spectrum ranges from radio waves (longest wavelength) to gamma rays (shortest wavelength).'},
+  {c:'physics',q:'What is light?',a:'Light is electromagnetic radiation visible to the human eye, with wavelengths from 400–700 nm.'},
+  {c:'physics',q:'What is refraction?',a:'Refraction is the bending of light as it passes from one medium to another due to a change in speed.'},
+  {c:'physics',q:'What is reflection?',a:'Reflection is the bouncing of waves off a surface.'},
+  {c:'physics',q:'What is the law of reflection?',a:'The angle of incidence equals the angle of reflection.'},
+  {c:'physics',q:'What is absorption of light?',a:'When light is absorbed, its energy is converted into another form (usually heat) within the material.'},
+  {c:'physics',q:'What is a concave lens?',a:'A concave (diverging) lens is thinner in the middle and spreads light rays apart.'},
+  {c:'physics',q:'What is a convex lens?',a:'A convex (converging) lens is thicker in the middle and focuses light rays together.'},
+  {c:'physics',q:'What is white light?',a:'White light is a mixture of all visible colors of the spectrum; a prism separates it into a rainbow.'},
+  {c:'physics',q:'Why is the sky blue?',a:'The sky appears blue because the atmosphere scatters shorter blue wavelengths of sunlight more than other colors.'},
+  {c:'physics',q:'What is electric charge?',a:'Electric charge is a property of matter that causes it to experience electromagnetic forces; it can be positive or negative.'},
+  {c:'physics',q:'What is static electricity?',a:'Static electricity is the buildup of electric charge on a surface, caused by friction or contact.'},
+  {c:'physics',q:'What is electric current?',a:'Electric current is the flow of electric charge (electrons) through a conductor, measured in amperes (A).'},
+  {c:'physics',q:'What is voltage?',a:'Voltage is the electrical potential difference that drives current through a circuit, measured in volts (V).'},
+  {c:'physics',q:'What is resistance?',a:'Resistance is the opposition to the flow of electric current in a material, measured in ohms (Ω).'},
+  {c:'physics',q:"What is Ohm's Law?",a:"Ohm's Law: Voltage = Current × Resistance (V = IR)."},
+  {c:'physics',q:'What is a series circuit?',a:'In a series circuit, components share a single path; if one breaks, all stop.'},
+  {c:'physics',q:'What is a parallel circuit?',a:'In a parallel circuit, components have separate paths; if one breaks, others keep working.'},
+  {c:'physics',q:'What is an electromagnet?',a:'An electromagnet is a magnet created by running electric current through a coil of wire.'},
+  {c:'physics',q:'What is the relationship between electricity and magnetism?',a:'Moving electric charges create magnetic fields, and changing magnetic fields create electric currents (electromagnetism).'},
+  {c:'physics',q:'What is a magnetic field?',a:'A magnetic field is the region around a magnet where magnetic forces act on other magnetic materials.'},
+  {c:'physics',q:'What are magnetic poles?',a:'Magnets have north and south poles; like poles repel and opposite poles attract.'},
+  {c:'physics',q:'What is thermal energy?',a:'Thermal energy is the total kinetic energy of all particles in a substance due to their motion.'},
+  {c:'physics',q:'What is temperature?',a:'Temperature is the average kinetic energy of the particles in a substance.'},
+  {c:'physics',q:'What is heat transfer by conduction?',a:'Conduction transfers heat through direct contact between particles.'},
+  {c:'physics',q:'What is heat transfer by convection?',a:'Convection transfers heat through the movement of fluids (liquids or gases).'},
+  {c:'physics',q:'What is heat transfer by radiation?',a:'Radiation transfers heat through electromagnetic waves without needing a medium (e.g., sunlight).'},
+  {c:'physics',q:'What is specific heat capacity?',a:'Specific heat capacity is the amount of energy needed to raise 1 kg of a substance by 1°C.'},
+  {c:'physics',q:'What is the formula for calculating force?',a:'Force = Mass × Acceleration (F = ma).'},
+  {c:'physics',q:'What is the unit of force?',a:'The SI unit of force is the Newton (N).'},
+  {c:'physics',q:"What is buoyancy?",a:"Buoyancy is the upward force exerted by a fluid on a submerged object (Archimedes' principle)."},
+  {c:'physics',q:'What is pressure?',a:'Pressure = Force ÷ Area; it measures force per unit area, measured in Pascals (Pa).'},
+  {c:'physics',q:'What is fluid pressure?',a:'Fluid pressure increases with depth and acts in all directions.'},
+  {c:'physics',q:"What is Bernoulli's principle?",a:"Bernoulli's principle states that faster-moving fluids exert less pressure (explains airplane lift)."},
+  {c:'physics',q:'What is a balanced force?',a:'Balanced forces are equal and opposite forces that result in no change in motion (net force = 0).'},
+  {c:'physics',q:'What is an unbalanced force?',a:'Unbalanced forces produce a net force that changes the motion of an object.'},
+  {c:'physics',q:'What is centripetal force?',a:'Centripetal force is the force directed toward the center of a circular path, keeping an object in circular motion.'},
+  {c:'physics',q:'What is terminal velocity?',a:'Terminal velocity is the constant speed reached when air resistance equals the force of gravity on a falling object.'},
+  {c:'physics',q:'What is projectile motion?',a:"Projectile motion is the curved path of an object thrown near Earth's surface, influenced by gravity and initial velocity."},
+  {c:'physics',q:'What is the difference between mass and weight?',a:'Mass is the amount of matter (kg); weight is the gravitational force on that mass (Newtons).'},
+  {c:'physics',q:'What is the unit of energy?',a:'The SI unit of energy is the Joule (J).'},
+  {c:'physics',q:'What is a renewable energy source?',a:'Renewable energy comes from sources that replenish naturally (solar, wind, hydro, geothermal, biomass).'},
+  {c:'physics',q:'What is nuclear energy?',a:'Nuclear energy is energy released from nuclear fission or fusion reactions in atomic nuclei.'},
+  {c:'physics',q:'What is a transformer (electrical)?',a:'A transformer is a device that changes the voltage of alternating current (AC) electricity.'},
+  {c:'physics',q:'What is a generator?',a:'A generator converts mechanical energy into electrical energy using electromagnetic induction.'},
+  {c:'physics',q:'What is an electric motor?',a:'An electric motor converts electrical energy into mechanical energy.'},
+  {c:'physics',q:'What is the formula for work?',a:'Work = Force × Distance (W = Fd), measured in Joules.'},
+  {c:'physics',q:'What is mechanical energy?',a:'Mechanical energy is the sum of kinetic and potential energy in a system.'},
+  {c:'physics',q:'What is the speed of light?',a:'The speed of light in a vacuum is approximately 3 × 10⁸ m/s (300,000 km/s).'},
+  {c:'physics',q:'What is an insulator?',a:'An insulator is a material that does not conduct heat or electricity well (e.g., rubber, wood).'},
+  {c:'physics',q:'What is a conductor?',a:'A conductor is a material that allows heat or electricity to flow through it easily (e.g., copper, silver).'},
+  {c:'physics',q:'What is a semiconductor?',a:'A semiconductor is a material that conducts electricity under certain conditions (e.g., silicon).'},
+  {c:'physics',q:'What is the formula for density?',a:'Density = Mass ÷ Volume (D = m/V).'},
+  {c:'physics',q:'What is torque?',a:'Torque is a force that causes rotation around a pivot point; it depends on force and distance from the pivot.'},
+  {c:'physics',q:'What is resonance?',a:'Resonance occurs when an object vibrates at its natural frequency due to an external force at the same frequency.'},
+  {c:'physics',q:'What are gamma rays?',a:'Gamma rays are the highest energy, shortest wavelength electromagnetic radiation, often produced by nuclear reactions.'},
+  {c:'physics',q:'What are radio waves?',a:'Radio waves are the lowest energy, longest wavelength EM radiation, used in communications.'},
+  {c:'physics',q:'What is an echo?',a:'An echo is a reflected sound wave heard after the original sound.'},
+  {c:'physics',q:'What is diffraction?',a:'Diffraction is the bending of waves around obstacles or through openings.'},
+  {c:'physics',q:'What is interference?',a:'Interference occurs when two or more waves overlap, creating a new wave pattern.'},
+  {c:'physics',q:'What is constructive interference?',a:'Constructive interference occurs when waves combine to produce a larger amplitude.'},
+  {c:'physics',q:'What is destructive interference?',a:'Destructive interference occurs when waves combine to reduce or cancel amplitude.'},
+  {c:'physics',q:'What is a lever?',a:'A lever is a simple machine with a rigid bar that pivots around a fulcrum.'},
+  {c:'physics',q:'What are the three classes of levers?',a:'Class 1: fulcrum between effort and load (scissors). Class 2: load between fulcrum and effort (wheelbarrow). Class 3: effort between fulcrum and load (tweezers).'},
+  {c:'physics',q:'What is the efficiency of a machine?',a:'Efficiency = (Useful output energy ÷ Total input energy) × 100%; no machine is 100% efficient due to friction.'},
+  {c:'physics',q:'What is the Kelvin scale?',a:'The Kelvin scale starts at absolute zero (0 K = −273.15°C), the coldest possible temperature.'},
+  {c:'physics',q:'What is absolute zero?',a:'Absolute zero (0 K or −273.15°C) is the temperature at which particles have minimum possible kinetic energy.'},
+
+  // ── Earth Science (Q281–Q370) ──
+  {c:'earth',q:"What are the layers of the Earth?",a:'From outside in: crust, mantle, outer core (liquid), and inner core (solid).'},
+  {c:'earth',q:'What is plate tectonics?',a:"Plate tectonics is the theory that Earth's outer shell is divided into plates that move over the mantle."},
+  {c:'earth',q:'What causes earthquakes?',a:'Earthquakes result from the sudden release of energy when tectonic plates slip along fault lines.'},
+  {c:'earth',q:'What is a fault?',a:"A fault is a fracture in Earth's crust along which rocks move relative to each other."},
+  {c:'earth',q:'What are the three types of plate boundaries?',a:'Convergent (plates collide), divergent (plates separate), and transform (plates slide past each other).'},
+  {c:'earth',q:'What happens at a convergent boundary?',a:'Plates collide, causing mountains, volcanoes, or subduction (one plate sinks under another).'},
+  {c:'earth',q:'What happens at a divergent boundary?',a:'Plates move apart, creating rift valleys and allowing magma to form new crust (mid-ocean ridges).'},
+  {c:'earth',q:'What happens at a transform boundary?',a:'Plates slide horizontally past each other, causing earthquakes (e.g., San Andreas Fault).'},
+  {c:'earth',q:'What is subduction?',a:'Subduction is the process where one tectonic plate is forced beneath another into the mantle.'},
+  {c:'earth',q:'What are the three types of rocks?',a:'Igneous, sedimentary, and metamorphic rocks.'},
+  {c:'earth',q:'How is igneous rock formed?',a:'Igneous rock forms from the cooling and solidification of magma or lava.'},
+  {c:'earth',q:'What is the difference between magma and lava?',a:'Magma is molten rock underground; lava is molten rock that has reached the surface.'},
+  {c:'earth',q:'How is sedimentary rock formed?',a:'Sedimentary rock forms from layers of compressed and cemented sediment over time.'},
+  {c:'earth',q:'How is metamorphic rock formed?',a:'Metamorphic rock forms when existing rocks are changed by intense heat and pressure.'},
+  {c:'earth',q:'What is the rock cycle?',a:'The rock cycle describes how rocks can change from one type to another through geological processes.'},
+  {c:'earth',q:'What is weathering?',a:'Weathering is the breakdown of rocks by physical, chemical, or biological processes.'},
+  {c:'earth',q:'What is physical weathering?',a:'Physical weathering breaks rocks into smaller pieces without changing their chemical composition (e.g., freeze-thaw).'},
+  {c:'earth',q:'What is chemical weathering?',a:'Chemical weathering alters the chemical composition of rocks (e.g., acid rain dissolving limestone).'},
+  {c:'earth',q:'What is erosion?',a:'Erosion is the movement of weathered material by wind, water, ice, or gravity.'},
+  {c:'earth',q:'What is deposition?',a:'Deposition is the laying down of eroded sediment in a new location.'},
+  {c:'earth',q:'What is soil made of?',a:'Soil consists of minerals, organic matter (humus), water, air, and living organisms.'},
+  {c:'earth',q:'What are the layers of soil called?',a:'Soil horizons: O (organic), A (topsoil), B (subsoil), C (parent material), R (bedrock).'},
+  {c:'earth',q:'What is humus?',a:'Humus is the dark organic material in soil formed by decomposed plant and animal matter.'},
+  {c:'earth',q:'What is a volcano?',a:"A volcano is an opening in Earth's crust through which magma, gases, and ash escape."},
+  {c:'earth',q:'What is a hot spot?',a:'A hot spot is a region where magma rises through the mantle and crust, creating a volcano independent of plate boundaries (e.g., Hawaii).'},
+  {c:'earth',q:'What causes tsunamis?',a:'Tsunamis are large ocean waves caused by underwater earthquakes, volcanic eruptions, or landslides.'},
+  {c:'earth',q:'What is a seismograph?',a:'A seismograph is an instrument that measures and records seismic waves from earthquakes.'},
+  {c:'earth',q:'What is the Richter scale?',a:'The Richter scale measures the magnitude (energy) of an earthquake on a logarithmic scale.'},
+  {c:'earth',q:'What are seismic waves?',a:'Seismic waves are vibrations that travel through Earth after an earthquake.'},
+  {c:'earth',q:'What is the epicenter?',a:"The epicenter is the point on Earth's surface directly above the focus (hypocenter) of an earthquake."},
+  {c:'earth',q:'What are the layers of the atmosphere?',a:'Troposphere, stratosphere, mesosphere, thermosphere, and exosphere.'},
+  {c:'earth',q:'What is the troposphere?',a:'The troposphere is the lowest atmospheric layer where weather occurs.'},
+  {c:'earth',q:'What is the stratosphere?',a:'The stratosphere contains the ozone layer, which absorbs ultraviolet radiation from the Sun.'},
+  {c:'earth',q:'What is the ozone layer?',a:'The ozone layer is a region in the stratosphere with concentrated ozone (O₃) that protects Earth from UV radiation.'},
+  {c:'earth',q:'What is air pressure?',a:'Air pressure is the weight of the atmosphere pressing down on a surface; it decreases with altitude.'},
+  {c:'earth',q:'What causes wind?',a:'Wind is caused by differences in air pressure; air moves from high pressure to low pressure areas.'},
+  {c:'earth',q:'What is humidity?',a:'Humidity is the amount of water vapor in the air.'},
+  {c:'earth',q:'What is precipitation?',a:'Precipitation is any form of water that falls from clouds, including rain, snow, sleet, and hail.'},
+  {c:'earth',q:'What is the water cycle?',a:'The water cycle includes evaporation, condensation, precipitation, and collection of water.'},
+  {c:'earth',q:'What is a cloud?',a:'A cloud is a visible mass of tiny water droplets or ice crystals suspended in the atmosphere.'},
+  {c:'earth',q:'What is the difference between weather and climate?',a:'Weather is short-term atmospheric conditions; climate is the long-term average weather patterns over 30+ years.'},
+  {c:'earth',q:'What is the greenhouse effect?',a:"The greenhouse effect is Earth's atmosphere trapping heat, warming the surface; enhanced by CO₂ and other gases."},
+  {c:'earth',q:'What is global warming?',a:"Global warming is the rise in Earth's average temperature due to increased greenhouse gases from human activity."},
+  {c:'earth',q:'What is El Niño?',a:'El Niño is a climate pattern where the central/eastern Pacific Ocean warms, disrupting weather worldwide.'},
+  {c:'earth',q:'What causes tides?',a:"Tides are caused primarily by the gravitational pull of the Moon (and to a lesser extent, the Sun) on Earth's oceans."},
+  {c:'earth',q:'What is ocean salinity?',a:'Ocean salinity is the concentration of dissolved salts, averaging about 3.5% (35 parts per thousand).'},
+  {c:'earth',q:'What are ocean currents?',a:"Ocean currents are continuous, directed movements of ocean water driven by wind, temperature, salinity, and Earth's rotation."},
+  {c:'earth',q:'What is the Coriolis effect?',a:"The Coriolis effect is the deflection of moving air and water due to Earth's rotation (right in Northern, left in Southern Hemisphere)."},
+  {c:'earth',q:'What is a topographic map?',a:"A topographic map shows the three-dimensional shape of Earth's surface using contour lines."},
+  {c:'earth',q:'What are contour lines?',a:'Contour lines connect points of equal elevation on a topographic map.'},
+  {c:'earth',q:'What is the difference between a mineral and a rock?',a:'A mineral is a naturally occurring, inorganic solid with a definite chemical composition; a rock is a mixture of one or more minerals.'},
+  {c:'earth',q:'What is a mineral?',a:'A mineral is a naturally occurring, inorganic, solid substance with a definite chemical composition and crystalline structure.'},
+  {c:'earth',q:'What are the properties used to identify minerals?',a:'Color, luster, hardness, streak, cleavage, fracture, and specific gravity.'},
+  {c:'earth',q:'What is the Mohs hardness scale?',a:'The Mohs scale ranks minerals from 1 (talc) to 10 (diamond) based on scratch resistance.'},
+  {c:'earth',q:'What is a fossil fuel?',a:'Fossil fuels (coal, oil, natural gas) are formed from ancient organic matter over millions of years; they are nonrenewable.'},
+  {c:'earth',q:'What is an aquifer?',a:'An aquifer is an underground layer of permeable rock or sediment that contains groundwater.'},
+  {c:'earth',q:'What is groundwater?',a:'Groundwater is water found underground in rock or soil pores and fractures.'},
+  {c:'earth',q:'What is a delta?',a:'A delta is a landform created by sediment deposited where a river meets a body of water.'},
+  {c:'earth',q:'What is a glacier?',a:'A glacier is a large, slow-moving mass of ice formed from compacted snow over many years.'},
+  {c:'earth',q:'What is glacial erosion?',a:'Glacial erosion occurs when a glacier scrapes and carves the landscape as it moves.'},
+  {c:'earth',q:'What is a canyon?',a:'A canyon is a deep, narrow valley with steep sides carved by a river over time.'},
+  {c:'earth',q:'What is relative dating?',a:'Relative dating determines the age of rock layers relative to each other using the law of superposition.'},
+  {c:'earth',q:'What is absolute dating?',a:'Absolute dating determines the actual age of rocks or fossils using radioactive decay (e.g., carbon-14 dating).'},
+  {c:'earth',q:'What is radioactive decay?',a:'Radioactive decay is the process by which an unstable atomic nucleus loses energy by emitting radiation.'},
+  {c:'earth',q:'What is the law of superposition?',a:'In undisturbed rock layers, the oldest layers are at the bottom and the youngest are at the top.'},
+  {c:'earth',q:'What is an index fossil?',a:'An index fossil is from a species that lived for a short, well-defined time and is used to date rock layers.'},
+  {c:'earth',q:'What is continental drift?',a:'Continental drift is the theory that continents were once joined and have slowly moved apart over millions of years.'},
+  {c:'earth',q:'What is Pangaea?',a:"Pangaea was the supercontinent that existed about 300 million years ago before breaking apart into today's continents."},
+  {c:'earth',q:'What is acid rain?',a:'Acid rain is precipitation with a lower than normal pH due to atmospheric pollutants (SO₂, NOₓ) from burning fossil fuels.'},
+  {c:'earth',q:'What is the Ring of Fire?',a:'The Ring of Fire is a zone around the Pacific Ocean with a high concentration of volcanoes and earthquakes.'},
+
+  // ── Space Science (Q371–Q414 + bonus) ──
+  {c:'space',q:'What is a galaxy?',a:'A galaxy is a system of stars, gas, dust, and dark matter bound together by gravity.'},
+  {c:'space',q:'What is the Milky Way?',a:'The Milky Way is the spiral galaxy that contains our solar system.'},
+  {c:'space',q:'What is a light-year?',a:'A light-year is the distance light travels in one year: about 9.46 trillion km.'},
+  {c:'space',q:'What is a star?',a:'A star is a massive ball of plasma that produces energy through nuclear fusion.'},
+  {c:'space',q:'What is the Sun made of?',a:'The Sun is about 73% hydrogen and 25% helium, with trace amounts of heavier elements.'},
+  {c:'space',q:'What is nuclear fusion (in stars)?',a:'Nuclear fusion combines light nuclei (hydrogen) to form heavier ones (helium), releasing enormous energy.'},
+  {c:'space',q:'What is the Big Bang theory?',a:'The Big Bang theory states the universe began ~13.8 billion years ago from an extremely hot, dense point.'},
+  {c:'space',q:'What are the inner planets?',a:'Mercury, Venus, Earth, and Mars — rocky, terrestrial planets closest to the Sun.'},
+  {c:'space',q:'What are the outer planets?',a:'Jupiter, Saturn, Uranus, and Neptune — gas and ice giants farther from the Sun.'},
+  {c:'space',q:'What is the asteroid belt?',a:'The asteroid belt is a region between Mars and Jupiter containing millions of rocky objects called asteroids.'},
+  {c:'space',q:'What is a comet?',a:'A comet is a small icy body that orbits the Sun; it develops a tail of gas and dust when near the Sun.'},
+  {c:'space',q:'What is a meteor?',a:"A meteor is a space rock that burns up as it enters Earth's atmosphere, creating a streak of light."},
+  {c:'space',q:'What is a meteorite?',a:'A meteorite is a space rock that survives its passage through the atmosphere and lands on Earth.'},
+  {c:'space',q:'What causes lunar phases?',a:'Moon phases result from the changing angle between Earth, Moon, and Sun as the Moon orbits Earth.'},
+  {c:'space',q:'What are the phases of the Moon?',a:'New Moon, Waxing Crescent, First Quarter, Waxing Gibbous, Full Moon, Waning Gibbous, Last Quarter, Waning Crescent.'},
+  {c:'space',q:'What is a solar eclipse?',a:'A solar eclipse occurs when the Moon passes between the Sun and Earth, blocking sunlight.'},
+  {c:'space',q:'What is a lunar eclipse?',a:"A lunar eclipse occurs when Earth's shadow falls on the Moon, blocking sunlight from reaching it."},
+  {c:'space',q:'What causes seasons?',a:"Seasons are caused by Earth's 23.5° axial tilt as it orbits the Sun."},
+  {c:'space',q:'How long does Earth take to orbit the Sun?',a:'Earth takes approximately 365.25 days (one year) to complete one orbit around the Sun.'},
+  {c:'space',q:'How long does Earth take to rotate?',a:'Earth rotates once on its axis in approximately 24 hours (one day).'},
+  {c:'space',q:'What is a satellite?',a:'A satellite is any object that orbits another object; it can be natural (Moon) or artificial (ISS).'},
+  {c:'space',q:"What is gravity's role in the solar system?",a:'Gravity keeps planets in orbit around the Sun, moons in orbit around planets, and holds solar systems together.'},
+  {c:'space',q:'What is a nebula?',a:'A nebula is a cloud of gas and dust in space; it is often a stellar nursery where new stars form.'},
+  {c:'space',q:'What is a supernova?',a:'A supernova is a powerful explosion of a massive star at the end of its life cycle.'},
+  {c:'space',q:'What is a black hole?',a:'A black hole is a region of space where gravity is so strong that nothing, not even light, can escape.'},
+  {c:'space',q:'What is a neutron star?',a:'A neutron star is the extremely dense remnant of a massive star after a supernova.'},
+  {c:'space',q:'What is a white dwarf?',a:'A white dwarf is the hot, dense remnant of a Sun-like star after it has exhausted its fuel.'},
+  {c:'space',q:"What are the stages of a star's life cycle?",a:'Nebula → Protostar → Main sequence → Red giant/supergiant → Supernova (massive) or planetary nebula (small) → Neutron star/black hole or white dwarf.'},
+  {c:'space',q:"What is the Milky Way's shape?",a:'The Milky Way is a barred spiral galaxy.'},
+  {c:'space',q:'What is the Hubble Space Telescope?',a:'The Hubble Space Telescope is an orbiting telescope launched in 1990 that captures detailed images of deep space.'},
+  {c:'space',q:'What is the International Space Station (ISS)?',a:'The ISS is a habitable space station in low Earth orbit, a collaboration among multiple nations for scientific research.'},
+  {c:'space',q:'What is a dwarf planet?',a:'A dwarf planet orbits the Sun and has enough gravity to be nearly round, but has not cleared its orbital neighborhood (e.g., Pluto).'},
+  {c:'space',q:'What is the Kuiper Belt?',a:"The Kuiper Belt is a region beyond Neptune's orbit containing icy bodies and dwarf planets like Pluto."},
+  {c:'space',q:'What is the Oort Cloud?',a:'The Oort Cloud is a distant spherical shell of icy objects surrounding the solar system, thought to be the source of long-period comets.'},
+  {c:'space',q:'Why is Pluto no longer classified as a planet?',a:'In 2006, the IAU reclassified Pluto as a dwarf planet because it has not cleared the neighborhood around its orbit.'},
+  {c:'space',q:'What is the difference between a solar and sidereal day?',a:'A solar day is 24 hours (relative to the Sun); a sidereal day is ~23 hr 56 min (relative to distant stars).'},
+  {c:'space',q:'What is an astronomical unit (AU)?',a:'An AU is the average distance from Earth to the Sun, approximately 150 million km (93 million miles).'},
+  {c:'space',q:'What is spectroscopy?',a:'Spectroscopy is the study of light spectra emitted or absorbed by objects, used to identify their composition.'},
+  {c:'space',q:'What is redshift?',a:'Redshift is the stretching of light wavelengths from objects moving away; it is evidence that the universe is expanding.'},
+  {c:'space',q:'What is the cosmic microwave background?',a:'The cosmic microwave background is radiation left over from the Big Bang, providing evidence for the Big Bang theory.'},
+  {c:'space',q:'What is the difference between rotation and revolution?',a:'Rotation is spinning on an axis; revolution is orbiting around another object.'},
+  {c:'space',q:'What causes the Northern Lights (Aurora Borealis)?',a:"Auroras are caused by charged particles from the Sun interacting with Earth's magnetic field and atmosphere."},
+  {c:'space',q:'What is the solar wind?',a:'The solar wind is a stream of charged particles (mainly electrons and protons) continuously emitted by the Sun.'},
+  {c:'space',q:'What is a solstice?',a:"A solstice occurs twice a year when Earth's axial tilt causes the Sun to reach its highest or lowest point in the sky."},
+  {c:'space',q:'What is an equinox?',a:'An equinox occurs twice a year when the Sun is directly above the equator, making day and night approximately equal in length.'},
+  {c:'space',q:'What is the difference between umbra and penumbra?',a:'The umbra is the darkest part of a shadow; the penumbra is the lighter outer part.'},
+  {c:'space',q:'What is the geocentric model?',a:'The geocentric model (ancient Greek) placed Earth at the center of the universe with the Sun and planets orbiting it.'},
+  {c:'space',q:'What is the heliocentric model?',a:'The heliocentric model (Copernicus) correctly places the Sun at the center of the solar system.'},
+  {c:'space',q:'Who first proposed the heliocentric model?',a:'Nicolaus Copernicus proposed the heliocentric model in the 16th century.'},
+  {c:'space',q:'What is a telescope?',a:'A telescope is an instrument that collects and magnifies light (optical) or other radiation to observe distant objects.'},
+  {c:'space',q:'What is an orbit?',a:'An orbit is the curved path of an object around another object due to gravity.'},
+  {c:'space',q:'What planet has the most moons?',a:'Saturn has the most known moons (over 140 confirmed as of 2024).'},
+  {c:'space',q:'Which planet is known as the Red Planet?',a:'Mars is known as the Red Planet due to iron oxide (rust) on its surface.'},
+  {c:'space',q:'Which planet has the Great Red Spot?',a:'Jupiter has the Great Red Spot, a massive storm larger than Earth that has lasted for centuries.'},
+  {c:'space',q:'Which planet has the most prominent ring system?',a:'Saturn has the most prominent and extensive ring system, made of ice and rock.'},
+  {c:'space',q:'Which planet spins on its side?',a:'Uranus has an axial tilt of about 98°, so it essentially spins on its side.'},
+  {c:'space',q:'What is a star cluster?',a:'A star cluster is a group of stars held together by gravity; open clusters are loose, globular clusters are dense and spherical.'},
+  {c:'space',q:'What is dark matter?',a:"Dark matter is invisible matter that does not emit or absorb light but has gravitational effects; it makes up most of the universe's mass."},
+  {c:'space',q:'What is dark energy?',a:'Dark energy is a mysterious form of energy thought to be driving the accelerating expansion of the universe.'},
+  {c:'space',q:'What is the habitable zone?',a:"The habitable zone (Goldilocks zone) is the range of distances from a star where liquid water could exist on a planet's surface."},
+  {c:'space',q:'What is an exoplanet?',a:'An exoplanet is a planet that orbits a star outside our solar system.'},
+  {c:'space',q:'What is a parsec?',a:'A parsec is a unit of distance used in astronomy equal to about 3.26 light-years.'},
+  {c:'space',q:'What is the Voyager spacecraft?',a:'Voyager 1 and 2 are NASA probes launched in 1977 to study the outer solar system; Voyager 1 has left the solar system.'},
+  {c:'space',q:'What is the James Webb Space Telescope?',a:'The JWST, launched in 2021, is an infrared telescope that observes the earliest galaxies and exoplanet atmospheres.'},
+  {c:'space',q:'What is gravity assist?',a:"Gravity assist (slingshot effect) is a technique where a spacecraft uses a planet's gravity to gain speed and change direction."},
+  {c:'space',q:'What is escape velocity?',a:"Escape velocity is the minimum speed needed for an object to escape a body's gravitational pull (Earth's: ~11.2 km/s)."},
+
+  // ── Scientific Method & Measurement (Q415–Q464) ──
+  {c:'method',q:'What is the scientific method?',a:'A systematic process: Observation → Question → Hypothesis → Experiment → Analysis → Conclusion.'},
+  {c:'method',q:'What is a hypothesis?',a:'A hypothesis is a testable, educated prediction about the outcome of an experiment, often written as an if-then statement.'},
+  {c:'method',q:'What is an independent variable?',a:'The independent variable is what the scientist deliberately changes in an experiment.'},
+  {c:'method',q:'What is a dependent variable?',a:'The dependent variable is what the scientist measures in response to the independent variable.'},
+  {c:'method',q:'What is a control group?',a:'The control group receives no experimental treatment and serves as a baseline for comparison.'},
+  {c:'method',q:'What is a control variable?',a:'Control variables (constants) are factors that are kept the same in all groups to ensure a fair test.'},
+  {c:'method',q:'What is a scientific theory?',a:'A scientific theory is a well-tested, broadly accepted explanation supported by extensive evidence.'},
+  {c:'method',q:'What is a scientific law?',a:"A scientific law describes a consistent pattern in nature, often expressed mathematically (e.g., Newton's Laws)."},
+  {c:'method',q:'What is the difference between a theory and a law?',a:'A law describes what happens; a theory explains why or how it happens.'},
+  {c:'method',q:'What is qualitative data?',a:'Qualitative data describes qualities or characteristics that cannot be measured numerically (e.g., color, texture).'},
+  {c:'method',q:'What is quantitative data?',a:'Quantitative data is numerical data that can be measured (e.g., temperature, mass, length).'},
+  {c:'method',q:'What is accuracy?',a:'Accuracy is how close a measured value is to the true or accepted value.'},
+  {c:'method',q:'What is precision?',a:'Precision is how consistent repeated measurements are with each other, regardless of accuracy.'},
+  {c:'method',q:'What is the SI system?',a:'The SI (International System of Units) is the standardized metric system used in science worldwide.'},
+  {c:'method',q:'What is the SI unit for mass?',a:'Kilogram (kg).'},
+  {c:'method',q:'What is the SI unit for length?',a:'Meter (m).'},
+  {c:'method',q:'What is the SI unit for time?',a:'Second (s).'},
+  {c:'method',q:'What is the SI unit for temperature?',a:'Kelvin (K), though Celsius is commonly used in labs.'},
+  {c:'method',q:'What is the SI unit for volume?',a:'Cubic meter (m³) or liter (L) for liquids.'},
+  {c:'method',q:'What is the SI unit for force?',a:'Newton (N).'},
+  {c:'method',q:'What is the SI unit for energy?',a:'Joule (J).'},
+  {c:'method',q:'What is the SI unit for power?',a:'Watt (W).'},
+  {c:'method',q:'What is the SI unit for pressure?',a:'Pascal (Pa).'},
+  {c:'method',q:'What is the SI unit for electric current?',a:'Ampere (A).'},
+  {c:'method',q:'What is scientific notation?',a:'Scientific notation expresses large or small numbers as a coefficient × 10ⁿ (e.g., 6.02 × 10²³).'},
+  {c:'method',q:'What is an inference?',a:'An inference is a logical conclusion based on observations and prior knowledge.'},
+  {c:'method',q:'What is an observation?',a:'An observation is information gathered directly through the senses or instruments.'},
+  {c:'method',q:'What is replication in science?',a:'Replication is repeating an experiment to verify results; it increases reliability.'},
+  {c:'method',q:'What is a sample size?',a:'Sample size is the number of individuals or trials in an experiment; larger samples produce more reliable data.'},
+  {c:'method',q:'What is a placebo?',a:'A placebo is an inactive substance given to the control group in medical experiments to prevent bias.'},
+  {c:'method',q:'What is a double-blind study?',a:'In a double-blind study, neither the participants nor the researchers know who receives the treatment, reducing bias.'},
+  {c:'method',q:'What is peer review?',a:'Peer review is the evaluation of scientific research by other experts in the field before publication.'},
+  {c:'method',q:'What is a model in science?',a:'A scientific model is a simplified representation of a system used to explain or predict phenomena.'},
+  {c:'method',q:'What is the metric prefix kilo-?',a:'Kilo- means 1,000 times the base unit (e.g., 1 kilogram = 1,000 grams).'},
+  {c:'method',q:'What is the metric prefix milli-?',a:'Milli- means one-thousandth of the base unit (e.g., 1 millimeter = 0.001 meters).'},
+  {c:'method',q:'What is the metric prefix centi-?',a:'Centi- means one-hundredth of the base unit (e.g., 1 centimeter = 0.01 meters).'},
+  {c:'method',q:'What is the metric prefix mega-?',a:'Mega- means 1,000,000 times the base unit.'},
+  {c:'method',q:'What is the metric prefix micro-?',a:'Micro- means one-millionth of the base unit (μ).'},
+  {c:'method',q:'What is a graduated cylinder?',a:'A graduated cylinder is a lab tool used to measure the volume of liquids.'},
+  {c:'method',q:'What is a beaker?',a:'A beaker is a cylindrical glass container used to hold and mix liquids in a lab.'},
+  {c:'method',q:'What is a Bunsen burner?',a:'A Bunsen burner is a gas burner used in labs for heating, sterilization, and combustion.'},
+  {c:'method',q:'What is a triple beam balance?',a:'A triple beam balance is an instrument used to measure mass precisely in a lab.'},
+  {c:'method',q:'What is a graph used for in science?',a:'Graphs visually display data to reveal patterns, trends, and relationships between variables.'},
+  {c:'method',q:'What type of graph shows change over time?',a:'A line graph is best for showing change over time.'},
+  {c:'method',q:'What type of graph compares categories?',a:'A bar graph compares different categories or groups.'},
+  {c:'method',q:'What type of graph shows parts of a whole?',a:'A pie chart (circle graph) shows how parts relate to the whole.'},
+  {c:'method',q:'What is mean (average)?',a:'Mean = sum of all values ÷ number of values.'},
+  {c:'method',q:'What is median?',a:'The median is the middle value when data is arranged in order.'},
+  {c:'method',q:'What is mode?',a:'The mode is the value that appears most often in a data set.'},
+  {c:'method',q:'What is a data table?',a:'A data table organizes information into rows and columns for easy analysis.'},
+
+  // ── Environmental Science & Mixed (Q465–Q500) ──
+  {c:'enviro',q:'What is deforestation?',a:'Deforestation is the large-scale removal of forests, causing habitat loss, soil erosion, and increased CO₂.'},
+  {c:'enviro',q:'What is pollution?',a:'Pollution is the introduction of harmful substances into the environment, affecting air, water, or soil quality.'},
+  {c:'enviro',q:'What is a carbon footprint?',a:'A carbon footprint is the total greenhouse gas emissions produced by an individual, organization, or product.'},
+  {c:'enviro',q:'What is the difference between renewable and nonrenewable energy?',a:'Renewable energy replenishes naturally (solar, wind); nonrenewable energy has a finite supply (coal, oil, gas).'},
+  {c:'enviro',q:'What is conservation?',a:'Conservation is the careful management and protection of natural resources and environments.'},
+  {c:'enviro',q:'What is the difference between weather and climate?',a:'Weather is short-term atmospheric conditions; climate is the long-term average over 30+ years in a region.'},
+  {c:'enviro',q:'What is an endangered species?',a:'An endangered species is one at risk of extinction due to habitat loss, hunting, disease, or other factors.'},
+  {c:'enviro',q:'What is a food chain?',a:'A food chain shows the linear transfer of energy from producer to consumers: Grass → Rabbit → Fox.'},
+  {c:'enviro',q:'What is the 10% rule in energy transfer?',a:'Only about 10% of energy is transferred from one trophic level to the next; the rest is lost as heat.'},
+  {c:'enviro',q:'What is eutrophication?',a:'Eutrophication is excessive nutrient runoff into water bodies, causing algae blooms that deplete oxygen and harm aquatic life.'},
+  {c:'enviro',q:'What is biomagnification?',a:'Biomagnification is the increasing concentration of toxins (like pesticides) in organisms at higher trophic levels of a food chain.'},
+  {c:'enviro',q:'What is the difference between a mixture and a compound?',a:'A mixture can be separated by physical means; a compound requires chemical reactions to separate its elements.'},
+  {c:'enviro',q:'What is a half-life?',a:'A half-life is the time it takes for half of the atoms in a radioactive sample to decay.'},
+  {c:'enviro',q:'What is carbon-14 dating?',a:'Carbon-14 dating uses the known decay rate of radioactive carbon-14 to estimate the age of organic materials up to ~50,000 years old.'},
+  {c:'enviro',q:"What is Mendel's law of segregation?",a:"Mendel's law states that each organism carries two alleles for each trait, and they separate during gamete formation."},
+  {c:'enviro',q:'What is a reflex arc?',a:'A reflex arc is the neural pathway for automatic, involuntary responses to stimuli (e.g., pulling hand from hot surface).'},
+  {c:'enviro',q:'What is the function of the large intestine?',a:'The large intestine absorbs water and electrolytes from undigested food, forming solid waste (feces).'},
+  {c:'enviro',q:'What is the function of the small intestine?',a:'The small intestine is the primary site of nutrient absorption from digested food into the bloodstream.'},
+  {c:'enviro',q:'What is blood pressure?',a:'Blood pressure is the force of blood pushing against artery walls, measured in mmHg (e.g., 120/80).'},
+  {c:'enviro',q:'What are arteries and veins?',a:'Arteries carry oxygenated blood away from the heart; veins carry deoxygenated blood back to the heart.'},
+  {c:'enviro',q:'What is a capillary?',a:'Capillaries are the smallest blood vessels where gas and nutrient exchange occurs between blood and cells.'},
+  {c:'enviro',q:'What is the function of red blood cells?',a:'Red blood cells (erythrocytes) carry oxygen using hemoglobin from the lungs to body cells.'},
+  {c:'enviro',q:'What is the function of white blood cells?',a:'White blood cells (leukocytes) defend the body against infection and disease as part of the immune system.'},
+  {c:'enviro',q:'What is the function of platelets?',a:'Platelets help blood clot to stop bleeding when a blood vessel is damaged.'},
+  {c:'enviro',q:'What is a renewable resource example?',a:'Solar energy, wind energy, hydroelectric power, geothermal energy, and biomass are renewable resources.'},
+  {c:'enviro',q:'What are the products of photosynthesis?',a:'Photosynthesis produces glucose (sugar) and oxygen from water, CO₂, and sunlight.'},
+  {c:'enviro',q:'What are the reactants of photosynthesis?',a:'Photosynthesis requires water (H₂O), carbon dioxide (CO₂), and light energy to proceed.'},
+  {c:'enviro',q:'What is the cellular respiration equation?',a:'C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + ATP energy. Glucose and oxygen produce carbon dioxide, water, and energy.'},
+  {c:'enviro',q:"What is Newton's Law of Universal Gravitation?",a:'Every object attracts every other object with a force proportional to their masses and inversely proportional to the square of the distance between them.'},
+  {c:'enviro',q:'What is the difference between mass and weight on the Moon?',a:"Mass stays the same on the Moon; weight decreases to about 1/6 of Earth weight because the Moon's gravity is weaker."},
+  {c:'enviro',q:'What is a food calorie?',a:'A food calorie (kilocalorie) is a unit of energy in food; it represents the energy needed to raise 1 kg of water by 1°C.'},
+  {c:'enviro',q:'What is the difference between aerobic and anaerobic respiration?',a:'Aerobic respiration uses oxygen and produces more ATP; anaerobic respiration occurs without oxygen and produces less ATP plus byproducts like lactic acid or alcohol.'},
+  {c:'enviro',q:'What is a trait?',a:'A trait is a specific characteristic of an organism that can be passed from parent to offspring through genes.'},
+  {c:'enviro',q:'What is heredity?',a:'Heredity is the passing of genetic traits from parents to offspring through reproduction.'},
+  {c:'enviro',q:'What is variation?',a:'Variation refers to the differences in traits among individuals of the same species.'},
+  {c:'enviro',q:'What is climate change?',a:'Climate change refers to long-term shifts in global temperatures and weather patterns, largely driven by human activities increasing greenhouse gases.'},
+];
+
+const CAT_NAMES = {
+  all:'All Categories', biology:'Life Science / Biology',
+  chemistry:'Chemistry', physics:'Physics & Forces',
+  earth:'Earth Science', space:'Space Science',
+  method:'Scientific Method', enviro:'Environmental Science'
+};
+
+const GRADE = p => p>=90?'Excellent! 🌟':p>=75?'Great job!':p>=60?'Good effort!':'Keep studying!';
+
+let deck=[], idx=0, correct=0, wrong=0, cat='all';
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; }
+
+function startQuiz(c){
+  cat=c;
+  deck=shuffle(c==='all'?[...Q]:Q.filter(q=>q.c===c));
+  idx=0; correct=0; wrong=0;
+  document.getElementById('quiz-cat-label').textContent=CAT_NAMES[c];
+  show('screen-quiz');
+  load();
+}
+function retryQuiz(){ startQuiz(cat); }
+
+function load(){
+  const total=deck.length;
+  const pct=Math.round((idx/total)*100);
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('progress-text').textContent=(idx+1)+' of '+total;
+  document.getElementById('q-text').textContent=deck[idx].q;
+  document.getElementById('a-text').textContent=deck[idx].a;
+  document.getElementById('answer-block').classList.remove('visible');
+  document.getElementById('row-show').style.display='flex';
+  document.getElementById('row-score').style.display='none';
+  updateBar();
+}
+
+function showAnswer(){
+  document.getElementById('answer-block').classList.add('visible');
+  document.getElementById('row-show').style.display='none';
+  document.getElementById('row-score').style.display='flex';
+}
+
+function mark(ok){
+  if(ok) correct++; else wrong++;
+  idx++;
+  if(idx>=deck.length) finish(); else load();
+}
+
+function updateBar(){
+  const answered=correct+wrong;
+  document.getElementById('sc-correct').textContent=correct;
+  document.getElementById('sc-wrong').textContent=wrong;
+  document.getElementById('sc-pct').textContent=answered>0?Math.round(correct/answered*100)+'%':'—';
+}
+
+function finish(){
+  const total=deck.length;
+  const pct=Math.round(correct/total*100);
+  document.getElementById('res-cat').textContent=CAT_NAMES[cat];
+  document.getElementById('res-pct').textContent=pct+'%';
+  document.getElementById('res-grade').textContent=GRADE(pct);
+  document.getElementById('res-detail').textContent=correct+' correct out of '+total+' questions';
+  document.getElementById('res-correct').textContent=correct;
+  document.getElementById('res-wrong').textContent=wrong;
+  show('screen-results');
+}
+
+function goHome(){ show('screen-categories'); }
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>
